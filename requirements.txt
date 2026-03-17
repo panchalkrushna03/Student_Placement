@@ -12,3 +12,4 @@ ipykernel
 feature_engine
 mlflow
 pyyaml
+dvc
