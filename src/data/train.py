@@ -2,13 +2,14 @@ import pandas as pd
 import numpy as np
 import pickle
 from pathlib import Path
+import mlflow
 
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, classification_report
 
-
+import yaml
 def load_data(path):
     """Load dataset"""
     df = pd.read_csv(path)
@@ -79,7 +80,7 @@ def train_model(X_train, y_train):
     model = RandomForestClassifier(
         n_estimators=100,
         random_state=42
-    )
+    ) 
 
     model.fit(X_train, y_train)
 
@@ -133,6 +134,36 @@ def main():
 
     # 7 Evaluate
     evaluate_model(model, X_test, y_test)
+
+
+
+    # Load params
+    with open("params.yaml", "r") as f:
+        params = yaml.safe_load(f)
+
+    max_iter = params["model"]["max_iter"]
+    test_size = params["train"]["test_size"]
+
+
+    # MLflow tracking
+
+    with mlflow.start_run():
+
+        model = train_model(X_train, y_train)
+
+        y_pred = model.predict(X_test)
+
+        acc = accuracy_score(y_test, y_pred)
+
+        #  Log parameters
+        mlflow.log_param("n_estimators", 100)
+        mlflow.log_param("model_type", "RandomForest")
+
+        #  Log metrics
+        mlflow.log_metric("accuracy", acc)
+
+        #  Log model
+        mlflow.sklearn.log_model(model, "model")
 
     # 8 Save model
     save_model(model, scaler)
